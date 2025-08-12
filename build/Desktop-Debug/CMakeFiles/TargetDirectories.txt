@@ -1,0 +1,4 @@
+/home/yunus/bus_tracking_system/build/Desktop-Debug/CMakeFiles/BusRouteTracker.dir
+/home/yunus/bus_tracking_system/build/Desktop-Debug/CMakeFiles/edit_cache.dir
+/home/yunus/bus_tracking_system/build/Desktop-Debug/CMakeFiles/rebuild_cache.dir
+/home/yunus/bus_tracking_system/build/Desktop-Debug/CMakeFiles/BusRouteTracker_autogen.dir
