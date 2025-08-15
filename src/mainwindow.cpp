@@ -275,18 +275,12 @@ void MainWindow::onArrivedAtStop()
     updateStopList();
     m_routeProgress->setValue(m_routeManager->getCurrentStopIndex());
 
-    // MP3 dosyaları yoksa test için
-    QString audioFile = m_routeManager->getCurrentAudioFile();
-    if (!audioFile.isEmpty()) {
-        // Ses dosyası varsa oynat
-        m_audioManager->playStopAnnouncement(audioFile);
-        showMessage("Durağa varıldı! Anons oynatılıyor...");
-    } else {
-        // Ses dosyası yoksa direkt devam et
-        showMessage("Durağa varıldı! (Ses dosyası yok)");
-        // 1 saniye bekle ve devam et
-        QTimer::singleShot(1000, this, &MainWindow::onPlaybackFinished);
-    }
+    QString currentStop = m_routeManager->getCurrentStop();
+    showMessage(QString("Durağa varıldı: %1").arg(currentStop));
+
+    // Ses dosyası olmadığı için direkt devam et
+    // 2 saniye durak süresini simüle et
+    QTimer::singleShot(2000, this, &MainWindow::onPlaybackFinished);
 }
 
 void MainWindow::onStopChanged(const QString &currentStop, const QString &nextStop)
@@ -339,17 +333,35 @@ void MainWindow::onTravelTimeUpdated(int remainingSeconds)
 void MainWindow::onAudioError(const QString &error)
 {
     showMessage("Ses hatası: " + error);
-    // Ses hatası olsa da devam et
-    onPlaybackFinished();
+
+    // Ses hatası olduğunda sadece bir kez devam et
+    static bool errorHandled = false;
+    if (!errorHandled) {
+        errorHandled = true;
+
+        // 1 saniye bekle ve devam et
+        QTimer::singleShot(1000, this, [this]() {
+            onPlaybackFinished();
+            // Reset flag for next error
+            static bool* errorFlag = nullptr;
+            if (!errorFlag) {
+                errorFlag = &errorHandled;
+                *errorFlag = false;
+            }
+        });
+    }
 }
 
 void MainWindow::onPlaybackFinished()
 {
+    qDebug() << "onPlaybackFinished çağrıldı. Mevcut durak indeksi:" << m_routeManager->getCurrentStopIndex();
+
     // Ses bittikten sonra sonraki durağa geç
     if (m_isJourneyActive && !m_routeManager->isRouteCompleted()) {
 
         // ÖNEMLİ: Önce sonraki durağa geç
         bool hasNext = m_routeManager->moveToNextStop();
+        qDebug() << "Sonraki durak var mı?" << hasNext << "Yeni indeks:" << m_routeManager->getCurrentStopIndex();
 
         if (hasNext) {
             // UI'ı güncelle
@@ -357,14 +369,16 @@ void MainWindow::onPlaybackFinished()
             m_routeProgress->setValue(m_routeManager->getCurrentStopIndex());
 
             // Kısa bir bekleme sonrası sonraki durağa doğru seyahate başla
-            QTimer::singleShot(2000, this, [this]() {
+            QTimer::singleShot(3000, this, [this]() {
                 if (m_isJourneyActive && !m_routeManager->isRouteCompleted()) {
                     showMessage("Sonraki durağa hareket ediliyor...");
+                    qDebug() << "Yeni seyahat başlatılıyor...";
                     m_busSimulator->startTravelToNextStop(); // Yeni seyahati başlat
                 }
             });
         } else {
             // Güzergah tamamlandı
+            qDebug() << "Güzergah tamamlandı!";
             onRouteCompleted();
         }
     }

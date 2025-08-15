@@ -20,14 +20,15 @@ void RouteManager::initializeRoute()
             << "İş Merkezi"
             << "Son Durak - Terminal";
 
-    // Her durak için ses dosyası yolu
+    // Ses dosyaları yok - boş bırak
     for (int i = 1; i <= m_stops.size(); ++i) {
-        m_audioFiles << QString(":/resources/audio/durak%1.mp3").arg(i);
+        m_audioFiles << QString(); // Boş string
     }
 
     m_currentStopIndex = 0;
     m_routeComplete = false;
 }
+// ses dosyasi olan hali eklenmeli daha sonra
 
 QString RouteManager::getCurrentStop() const
 {
